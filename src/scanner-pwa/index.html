@@ -1,19 +1,22 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <meta name="theme-color" content="#0a0e1a">
+    <meta name="theme-color" content="#ffffff">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="description" content="AMS — Automated School Attendance Scanner">
     <title>AMS Scanner</title>
     <link rel="manifest" href="manifest.json">
-    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+    <link rel="icon" type="image/svg+xml" href="assets/icon.svg">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap"
+        rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
 </head>
+
 <body>
 
     <!-- ============================================ -->
@@ -30,14 +33,16 @@
             <form id="setup-form" autocomplete="off">
                 <div class="input-group">
                     <label for="setup-webhook">Server URL</label>
-                    <input type="url" id="setup-webhook" placeholder="https://your-server.com/webhook/ams-attendance" required>
+                    <input type="url" id="setup-webhook" placeholder="https://your-server.com/webhook/ams-attendance"
+                        required>
                 </div>
 
                 <div class="input-group">
                     <label for="setup-apikey">School API Key</label>
                     <div class="input-with-icon">
                         <input type="password" id="setup-apikey" placeholder="Paste your school's API key" required>
-                        <button type="button" id="toggle-apikey" class="input-icon-btn" aria-label="Show/hide key">👁️</button>
+                        <button type="button" id="toggle-apikey" class="input-icon-btn"
+                            aria-label="Show/hide key">👁️</button>
                     </div>
                 </div>
 
@@ -49,10 +54,14 @@
                 <div class="input-group">
                     <label>Set Admin PIN (4 digits)</label>
                     <div class="pin-input-row" id="setup-pin-row">
-                        <input type="tel" maxlength="1" class="pin-digit" data-index="0" inputmode="numeric" pattern="[0-9]" required>
-                        <input type="tel" maxlength="1" class="pin-digit" data-index="1" inputmode="numeric" pattern="[0-9]" required>
-                        <input type="tel" maxlength="1" class="pin-digit" data-index="2" inputmode="numeric" pattern="[0-9]" required>
-                        <input type="tel" maxlength="1" class="pin-digit" data-index="3" inputmode="numeric" pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="0" inputmode="numeric"
+                            pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="1" inputmode="numeric"
+                            pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="2" inputmode="numeric"
+                            pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="3" inputmode="numeric"
+                            pattern="[0-9]" required>
                     </div>
                     <span class="input-hint">You'll need this PIN to access settings</span>
                 </div>
@@ -128,13 +137,13 @@
                 <div class="idle-content">
                     <div class="idle-qr-icon">
                         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                            <rect x="3" y="3" width="7" height="7" rx="1"/>
-                            <rect x="14" y="3" width="7" height="7" rx="1"/>
-                            <rect x="3" y="14" width="7" height="7" rx="1"/>
-                            <rect x="14" y="14" width="3" height="3"/>
-                            <rect x="18" y="18" width="3" height="3"/>
-                            <line x1="14" y1="18" x2="14" y2="21"/>
-                            <line x1="18" y1="14" x2="21" y2="14"/>
+                            <rect x="3" y="3" width="7" height="7" rx="1" />
+                            <rect x="14" y="3" width="7" height="7" rx="1" />
+                            <rect x="3" y="14" width="7" height="7" rx="1" />
+                            <rect x="14" y="14" width="3" height="3" />
+                            <rect x="18" y="18" width="3" height="3" />
+                            <line x1="14" y1="18" x2="14" y2="21" />
+                            <line x1="18" y1="14" x2="21" y2="14" />
                         </svg>
                     </div>
                     <p class="idle-text">Scan Your ID Card</p>
@@ -268,4 +277,5 @@
     <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
     <script src="app.js"></script>
 </body>
+
 </html>
