@@ -1,0 +1,256 @@
+/* =========================================
+   ID CARD GENERATOR STYLES
+   ========================================= */
+
+:root {
+    --card-width: 85.6mm;
+    --card-height: 54mm;
+    --bg-page: #f3f4f6;
+    --primary: #2563eb;
+    --text-main: #1f2937;
+    --text-muted: #6b7280;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg-page);
+    color: var(--text-main);
+}
+
+/* ---- CONTROL PANEL ---- */
+.control-panel {
+    background: white;
+    padding: 24px;
+    border-bottom: 1px solid #e5e7eb;
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    margin-bottom: 32px;
+}
+
+.panel-header h1 {
+    font-size: 20px;
+    font-weight: 700;
+    color: #111827;
+}
+
+.panel-header p {
+    color: var(--text-muted);
+    font-size: 14px;
+    margin-top: 4px;
+}
+
+.config-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 16px;
+    margin-top: 20px;
+}
+
+.input-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: #374151;
+    margin-bottom: 6px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.input-group input {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    font-size: 14px;
+}
+
+.actions {
+    margin-top: 24px;
+    display: flex;
+    gap: 12px;
+}
+
+button {
+    padding: 10px 20px;
+    border: none;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: opacity 0.2s;
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.btn-primary {
+    background: var(--primary);
+    color: white;
+}
+
+.btn-secondary {
+    background: #4b5563;
+    color: white;
+}
+
+.status-msg {
+    margin-top: 16px;
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.status-msg.error {
+    color: #dc2626;
+}
+
+.status-msg.success {
+    color: #059669;
+}
+
+.placeholder-msg {
+    text-align: center;
+    color: #9ca3af;
+    padding: 40px;
+    font-size: 16px;
+}
+
+
+/* ---- CARD GRID (Screen View) ---- */
+.card-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 20px;
+    justify-content: center;
+    padding: 0 24px 40px;
+}
+
+
+/* ---- ID CARD COMPONENT ---- */
+.id-card {
+    width: var(--card-width);
+    height: var(--card-height);
+    background: white;
+    border: 1px solid #e5e7eb;
+    border-radius: 8px;
+    /* Rounded corners on screen only */
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    flex-direction: row;
+    /* Landscape layout, but we'll use inner containers */
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+    page-break-inside: avoid;
+    break-inside: avoid;
+}
+
+/* Left: Photo + Info */
+.card-left {
+    width: 65%;
+    padding: 12px 0 12px 16px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+}
+
+.school-name {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    margin-bottom: 8px;
+}
+
+.student-name {
+    font-size: 16px;
+    font-weight: 800;
+    color: #111827;
+    line-height: 1.2;
+    margin-bottom: 4px;
+}
+
+.student-details {
+    font-size: 12px;
+    color: #4b5563;
+    font-weight: 500;
+}
+
+.card-footer {
+    margin-top: auto;
+    font-size: 9px;
+    color: #9ca3af;
+    font-weight: 500;
+}
+
+/* Right: QR Code */
+.card-right {
+    width: 35%;
+    background: #f9fafb;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-left: 1px dashed #e5e7eb;
+}
+
+.qr-code {
+    background: white;
+    padding: 6px;
+    /* White border separation */
+    border-radius: 4px;
+}
+
+.qr-code img {
+    display: block;
+    max-width: 100%;
+}
+
+
+/* ---- PRINT MEDIA QUERY (The Magic) ---- */
+@media print {
+    @page {
+        size: A4;
+        margin: 10mm;
+    }
+
+    body {
+        background: white;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+    }
+
+    .no-print {
+        display: none !important;
+    }
+
+    .card-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        /* 2 columns fits A4 width */
+        gap: 0;
+        /* Removing gap for precise cutting if needed, or keeping generic gap */
+        padding: 0;
+        justify-content: start;
+    }
+
+    .id-card {
+        border: 1px solid #000;
+        /* Thin black border for cutting guide */
+        border-radius: 0;
+        /* Sharp corners for printing */
+        box-shadow: none;
+        margin-bottom: 10mm;
+        /* Spacing between rows */
+        margin-right: 10mm;
+        /* Spacing between cols */
+    }
+
+    /* Remove margin for 2nd column items to fit page width */
+    .id-card:nth-child(2n) {
+        margin-right: 0;
+    }
+}

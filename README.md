@@ -33,9 +33,14 @@ Set up webhook URL.
 
 ### 3. Scanner App (PWA)
 Deploy the `src/scanner-pwa` folder to any static host:
-- **GitHub Pages**: Go to Settings → Pages → Deploy from branch `main` folder `/src/scanner-pwa` (requires Pro for private repos).
-- **Vercel/Netlify**: Connect repo → Set Root Directory to `src/scanner-pwa`.
-- **Self-Host**: Upload files to any standard web server.
+- **GitHub Pages**: Go to Settings → Pages → Deploy from branch `main` folder `/src/scanner-pwa`.
+- **Vercel/Netlify**: Connect repo → Set Root Directory to `src/scanner-pwa`.(Or use the provided `vercel.json` at root).
+
+### 4. ID Card Generator
+A tool to generate printable student ID cards (A4 PDF) is included.
+- **URL**: `https://your-app.com/generator/`
+- **Features**: Fetches students via Supabase, generates QR codes, formatted for printing.
+
 
 ## Documentation
 - [Business Model & Pricing](docs/business-model.md)

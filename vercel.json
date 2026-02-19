@@ -1,6 +1,14 @@
 {
     "rewrites": [
         {
+            "source": "/generator/",
+            "destination": "/src/card-generator/index.html"
+        },
+        {
+            "source": "/generator/(.*)",
+            "destination": "/src/card-generator/$1"
+        },
+        {
             "source": "/(.*)",
             "destination": "/src/scanner-pwa/$1"
         }

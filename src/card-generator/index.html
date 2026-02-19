@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AMS — ID Card Generator</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+
+<body>
+
+    <!-- CONTROL PANEL (Hidden during print) -->
+    <div class="control-panel no-print">
+        <div class="panel-header">
+            <h1>📇 ID Generator</h1>
+            <p>Generate printable student ID cards</p>
+        </div>
+
+        <div class="config-grid">
+            <div class="input-group">
+                <label>Supabase URL</label>
+                <input type="url" id="sb-url" placeholder="https://xyz.supabase.co">
+            </div>
+            <div class="input-group">
+                <label>Anon Key</label>
+                <input type="password" id="sb-key" placeholder="public-anon-key">
+            </div>
+            <div class="input-group">
+                <label>School ID (UUID)</label>
+                <input type="text" id="school-id" placeholder="e.g. 123e4567-e89b-12d3...">
+            </div>
+        </div>
+
+        <div class="actions">
+            <button id="fetch-btn" class="btn-primary">Fetch Students</button>
+            <button id="print-btn" class="btn-secondary" disabled>🖨️ Print Cards</button>
+        </div>
+
+        <div id="status-msg" class="status-msg"></div>
+    </div>
+
+    <!-- PREVIEW GRID -->
+    <div id="card-grid" class="card-grid">
+        <!-- Cards will be injected here -->
+        <div class="placeholder-msg no-print">
+            Enter credentials above to fetch students
+        </div>
+    </div>
+
+    <script src="app.js"></script>
+</body>
+
+</html>
