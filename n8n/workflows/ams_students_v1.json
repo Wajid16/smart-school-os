@@ -1,0 +1,249 @@
+{
+    "name": "AMS_Students_List",
+    "nodes": [
+        {
+            "parameters": {
+                "path": "ams-students",
+                "httpMethod": "GET",
+                "responseMode": "responseNode",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                0
+            ],
+            "id": "webhook-students",
+            "name": "Students Webhook",
+            "webhookId": "ams-students-v1"
+        },
+        {
+            "parameters": {
+                "jsCode": "const authHeader = $input.first().json.headers.authorization || '';\nconst apiKey = authHeader.replace('Bearer ', '').trim();\n\nif (!apiKey) {\n  return [{ json: { valid: false } }];\n}\n\nreturn [{ json: { valid: true, api_key: apiKey } }];"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                220,
+                0
+            ],
+            "id": "extract-key",
+            "name": "Extract API Key"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "has-key",
+                            "leftValue": "={{ $json.valid }}",
+                            "rightValue": true,
+                            "operator": {
+                                "type": "boolean",
+                                "operation": "equals"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                }
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                440,
+                0
+            ],
+            "id": "check-key",
+            "name": "Has Key?"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={ \"error\": \"unauthorized\" }",
+                "options": {
+                    "responseCode": 401
+                }
+            },
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                660,
+                200
+            ],
+            "id": "respond-401",
+            "name": "Respond 401"
+        },
+        {
+            "parameters": {
+                "method": "GET",
+                "url": "=https://YOUR_SUPABASE_URL.supabase.co/rest/v1/schools?api_key=eq.{{ $json.api_key }}&select=id",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                660,
+                -100
+            ],
+            "id": "verify-school",
+            "name": "Verify School"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "school-ok",
+                            "leftValue": "={{ $json.length }}",
+                            "rightValue": 0,
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                }
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                880,
+                -100
+            ],
+            "id": "school-ok",
+            "name": "School OK?"
+        },
+        {
+            "parameters": {
+                "method": "GET",
+                "url": "=https://YOUR_SUPABASE_URL.supabase.co/rest/v1/students?school_id=eq.{{ $json[0].id }}&status=eq.active&select=student_id,name,class,roll_no,photo_url",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1100,
+                -100
+            ],
+            "id": "fetch-students",
+            "name": "Fetch All Students"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={{ JSON.stringify($json) }}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                1320,
+                -100
+            ],
+            "id": "respond-students",
+            "name": "Respond Students"
+        }
+    ],
+    "connections": {
+        "Students Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Extract API Key",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Extract API Key": {
+            "main": [
+                [
+                    {
+                        "node": "Has Key?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Key?": {
+            "main": [
+                [
+                    {
+                        "node": "Verify School",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Respond 401",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Verify School": {
+            "main": [
+                [
+                    {
+                        "node": "School OK?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "School OK?": {
+            "main": [
+                [
+                    {
+                        "node": "Fetch All Students",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Respond 401",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Fetch All Students": {
+            "main": [
+                [
+                    {
+                        "node": "Respond Students",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "meta": {
+        "templateCredsSetupCompleted": false
+    },
+    "tags": []
+}

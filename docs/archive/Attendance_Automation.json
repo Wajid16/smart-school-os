@@ -1,0 +1,443 @@
+{
+  "name": "Attendance_Automation",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "attendance-check",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        0
+      ],
+      "id": "87ee44b8-7e84-4fc7-9804-94c4e2eb5799",
+      "name": "Webhook",
+      "webhookId": "cee370e4-1585-48bc-b63f-fa6c3d770dd5"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "7a2cb38a-7e35-4a3f-8fc7-967a91c77a60",
+              "leftValue": "={{ $json.Name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        448,
+        0
+      ],
+      "id": "33e340a9-33c9-451c-9a7c-d40adc0f38b4",
+      "name": "Student Exists?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "Invalid Student ID. Please scan your official Academy QR code or visit the office.",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        640,
+        224
+      ],
+      "id": "509fd509-ddbe-4e53-b8df-1dcf175d1d91",
+      "name": "Respond to Webhook"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">\n    <title>Success</title>\n    <style>\n        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }\n        \n        body {\n            margin: 0;\n            padding: 0;\n            /* Gradient background makes the \"empty\" space look intentional and premium */\n            background: linear-gradient(135deg, #e8f5e9 0%, #ffffff 100%);\n            font-family: -apple-system, system-ui, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            height: 100vh;\n            width: 100vw;\n        }\n\n        .container {\n            width: 92%; /* Increased from 90% */\n            max-width: 450px; /* Increased from 380px to make it look bigger */\n        }\n\n        .card {\n            background: white;\n            padding: 50px 30px; /* More internal padding for a \"bigger\" feel */\n            border-radius: 35px;\n            text-align: center;\n            box-shadow: 0 25px 50px -12px rgba(76, 175, 80, 0.2);\n            border: 1px solid rgba(76, 175, 80, 0.1);\n            animation: appPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);\n        }\n\n        @keyframes appPop {\n            from { opacity: 0; transform: scale(0.9) translateY(30px); }\n            to { opacity: 1; transform: scale(1) translateY(0); }\n        }\n\n        .brand {\n            font-size: 20px; /* Larger text */\n            font-weight: 800;\n            color: #2E7D32;\n            letter-spacing: 1px;\n            margin-bottom: 40px;\n        }\n\n        .icon-box {\n            font-size: 75px; /* Bigger Icon */\n            margin-bottom: 25px;\n            filter: drop-shadow(0 10px 10px rgba(76, 175, 80, 0.3));\n        }\n\n        h2 {\n            color: #1a1a1a;\n            font-size: 30px; /* Significantly larger title */\n            margin-bottom: 12px;\n        }\n\n        p.welcome {\n            color: #666;\n            font-size: 19px; /* Larger font */\n            margin-bottom: 35px;\n        }\n\n        .info-pill {\n            background: #f1fcf2;\n            padding: 25px;\n            border-radius: 20px;\n            border-left: 6px solid #4CAF50;\n        }\n\n        .name {\n            display: block;\n            color: #1b5e20;\n            font-weight: 800;\n            font-size: 24px; /* Big and Bold Name */\n        }\n\n        .course {\n            display: block;\n            color: #4CAF50;\n            font-size: 16px;\n            margin-top: 5px;\n            text-transform: uppercase;\n            font-weight: 600;\n        }\n\n        .footer {\n            margin-top: 40px;\n            color: #999;\n            font-size: 14px;\n        }\n    </style>\n</head>\n<body>\n    <div class=\"container\">\n        <div class=\"card\">\n            <div class=\"brand\">⏰ TIME INSTITUTE</div>\n            <div class=\"icon-box\">✅</div>\n            <h2>Attendance Marked!</h2>\n            <p class=\"welcome\">Welcome back, <strong>{{ $json.Name }}</strong></p>\n            \n            <div class=\"info-pill\">\n                <span class=\"name\">{{ $json.Name }}</span>\n                <span class=\"course\">{{ $json.Course }}</span>\n                <p style=\"margin: 10px 0 0 0; font-size: 13px; color: #888;\">Checked in at {{ $json.Time }}</p>\n            </div>\n\n            <div class=\"footer\">Powered by TIME AI System</div>\n        </div>\n    </div>\n</body>\n</html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1200,
+        208
+      ],
+      "id": "696b9850-ec18-4acb-bc2c-7115aeb1ddcc",
+      "name": "Respond to Webhook1"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM",
+          "mode": "list",
+          "cachedResultName": "Master_List",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1145902818,
+          "mode": "list",
+          "cachedResultName": "Attendance_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM/edit#gid=1145902818"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "Timestamp": "={{ $now }}",
+            "Date": "={{ $today.toISODate() }}",
+            "StudentID": "={{ $('Master_Lookup').item.json.StudentID }}",
+            "Name": "={{ $('Master_Lookup').item.json.Name }}",
+            "Course": "={{ $('Master_Lookup').item.json.Course }}",
+            "Status": "Present"
+          },
+          "matchingColumns": [
+            "Timestamp"
+          ],
+          "schema": [
+            {
+              "id": "Timestamp",
+              "displayName": "Timestamp",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "Date",
+              "displayName": "Date",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "StudentID",
+              "displayName": "StudentID",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Name",
+              "displayName": "Name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Course",
+              "displayName": "Course",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            },
+            {
+              "id": "Status",
+              "displayName": "Status",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        880,
+        192
+      ],
+      "id": "638a7972-cf7e-42d2-9c20-651e53d249ed",
+      "name": "Append row in sheet",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "pOjpgPOCu0E8dH0m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"UTF-8\">\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no\">\n    <title>Already In</title>\n    <style>\n        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }\n        \n        body {\n            margin: 0;\n            padding: 0;\n            /* Premium Orange-tinted gradient */\n            background: linear-gradient(135deg, #fff3e0 0%, #ffffff 100%);\n            font-family: -apple-system, system-ui, BlinkMacSystemFont, \"Segoe UI\", Roboto, sans-serif;\n            display: flex;\n            align-items: center;\n            justify-content: center;\n            height: 100vh;\n            width: 100vw;\n        }\n\n        .container {\n            width: 92%;\n            max-width: 450px;\n        }\n\n        .card {\n            background: white;\n            padding: 50px 30px;\n            border-radius: 35px;\n            text-align: center;\n            box-shadow: 0 25px 50px -12px rgba(250, 137, 26, 0.2);\n            border: 1px solid rgba(250, 137, 26, 0.1);\n            animation: appPop 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);\n        }\n\n        @keyframes appPop {\n            from { opacity: 0; transform: scale(0.9) translateY(30px); }\n            to { opacity: 1; transform: scale(1) translateY(0); }\n        }\n\n        .brand {\n            font-size: 20px;\n            font-weight: 800;\n            color: #FA891A;\n            letter-spacing: 1px;\n            margin-bottom: 40px;\n        }\n\n        .icon-box {\n            font-size: 75px;\n            margin-bottom: 25px;\n            filter: drop-shadow(0 10px 10px rgba(250, 137, 26, 0.3));\n        }\n\n        h2 {\n            color: #1a1a1a;\n            font-size: 30px;\n            margin-bottom: 12px;\n        }\n\n        p.welcome {\n            color: #666;\n            font-size: 19px;\n            margin-bottom: 35px;\n        }\n\n        .info-pill {\n            background: #fff8f1;\n            padding: 25px;\n            border-radius: 20px;\n            border-left: 6px solid #FA891A;\n        }\n\n        .name {\n            display: block;\n            color: #bf360c;\n            font-weight: 800;\n            font-size: 24px;\n        }\n\n        .course {\n            display: block;\n            color: #FA891A;\n            font-size: 16px;\n            margin-top: 5px;\n            text-transform: uppercase;\n            font-weight: 600;\n        }\n\n        .footer {\n            margin-top: 40px;\n            color: #999;\n            font-size: 14px;\n        }\n    </style>\n</head>\n<body>\n    <div class=\"container\">\n        <div class=\"card\">\n            <div class=\"brand\">⏰ TIME INSTITUTE</div>\n            <div class=\"icon-box\">⚠️</div>\n            <h2>Already In!</h2>\n            <p class=\"welcome\">Hey <strong>{{ $('Master_Lookup').item.json.Name }}</strong></p>\n            \n            <div class=\"info-pill\">\n                <span class=\"name\">{{ $('Master_Lookup').item.json.Name }}</span>\n                <span class=\"course\">{{ $('Master_Lookup').item.json.Course }}</span>\n                <p style=\"margin: 10px 0 0 0; font-size: 14px; color: #888;\">Status: Already Present today.</p>\n            </div>\n\n            <div class=\"footer\">Enjoy your session!</div>\n        </div>\n    </div>\n</body>\n</html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1232,
+        -256
+      ],
+      "id": "8de6d111-e8c7-45be-9a6c-9235bad5751c",
+      "name": "Respond to Webhook2"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "5c49e9b9-4c58-4a80-9717-f96ee611974f",
+              "leftValue": "={{ $json.StudentID }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        944,
+        -16
+      ],
+      "id": "ebf1ae16-b00d-423d-b113-e3948c4a76d4",
+      "name": "Already Scanned Today?"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM",
+          "mode": "list",
+          "cachedResultName": "Master_List",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "gid=0",
+          "mode": "list",
+          "cachedResultName": "The Brain",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM/edit#gid=0"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "StudentID",
+              "lookupValue": "={{ $json.query.id }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        208,
+        0
+      ],
+      "id": "651cc773-46ee-489b-8b38-9131c448e128",
+      "name": "Master_Lookup",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "pOjpgPOCu0E8dH0m",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM",
+          "mode": "list",
+          "cachedResultName": "Master_List",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": 1145902818,
+          "mode": "list",
+          "cachedResultName": "Attendance_Log",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/10LZMzTOVO7wnxVSngaXtcpHn7_Mciwb_-xkK_QqdkRM/edit#gid=1145902818"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "StudentID",
+              "lookupValue": "={{ $('Master_Lookup').item.json.StudentID }}"
+            },
+            {
+              "lookupColumn": "Date",
+              "lookupValue": "={{ $today.toISODate() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [
+        656,
+        -96
+      ],
+      "id": "20a5aadf-08fd-4817-b530-60cbf7c7d77a",
+      "name": "Search_Daily_Log",
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "pOjpgPOCu0E8dH0m",
+          "name": "Google Sheets account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Master_Lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Student Exists?": {
+      "main": [
+        [
+          {
+            "node": "Search_Daily_Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond to Webhook",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append row in sheet": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Already Scanned Today?": {
+      "main": [
+        [
+          {
+            "node": "Respond to Webhook2",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append row in sheet",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Master_Lookup": {
+      "main": [
+        [
+          {
+            "node": "Student Exists?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search_Daily_Log": {
+      "main": [
+        [
+          {
+            "node": "Already Scanned Today?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "availableInMCP": false
+  },
+  "versionId": "573f133c-f59c-4ea2-b6df-5c06fa981739",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "65c9c3cc6cdc0ea0001abd8b1da79d8efac03a28e6822fc84d945f59d4cbd707"
+  },
+  "id": "LpRsM9O3hUZwzrJB2HA3o",
+  "tags": []
+}

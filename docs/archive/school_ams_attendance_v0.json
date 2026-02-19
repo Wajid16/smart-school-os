@@ -1,0 +1,295 @@
+{
+  "name": "School_AMS_Attendance",
+  "nodes": [
+    {
+      "parameters": {
+        "path": "school-attendance",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [0, 0],
+      "id": "webhook-node",
+      "name": "Webhook",
+      "webhookId": "school-ams-webhook"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Students",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "qr_token",
+              "lookupValue": "={{ $json.query.token }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [220, 0],
+      "id": "student-lookup",
+      "name": "Student_Lookup",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "student-exists-check",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [440, 0],
+      "id": "student-exists",
+      "name": "Student Exists?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;padding:0;background:linear-gradient(135deg,#ffebee 0%,#fff 100%);font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;}.card{background:#fff;padding:50px 30px;border-radius:35px;text-align:center;box-shadow:0 25px 50px -12px rgba(244,67,54,0.2);max-width:400px;animation:pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275);}@keyframes pop{from{opacity:0;transform:scale(0.9) translateY(30px);}to{opacity:1;transform:scale(1) translateY(0);}}.icon{font-size:75px;margin-bottom:25px;}h2{color:#d32f2f;font-size:28px;margin-bottom:12px;}p{color:#666;font-size:16px;}</style></head><body><div class=\"card\"><div class=\"icon\">❌</div><h2>Invalid QR Code</h2><p>This QR code is not registered. Please contact the school office.</p></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [660, 200],
+      "id": "respond-invalid",
+      "name": "Respond Invalid QR"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Attendance",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "student_id",
+              "lookupValue": "={{ $('Student_Lookup').item.json.student_id }}"
+            },
+            {
+              "lookupColumn": "date",
+              "lookupValue": "={{ $today.toISODate() }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [660, -100],
+      "id": "check-duplicate",
+      "name": "Check_Today_Attendance",
+      "alwaysOutputData": true
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "duplicate-check",
+              "leftValue": "={{ $json.student_id }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [880, -100],
+      "id": "already-scanned",
+      "name": "Already Scanned Today?"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;padding:0;background:linear-gradient(135deg,#fff3e0 0%,#fff 100%);font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;}.card{background:#fff;padding:50px 30px;border-radius:35px;text-align:center;box-shadow:0 25px 50px -12px rgba(255,152,0,0.2);max-width:400px;animation:pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275);}@keyframes pop{from{opacity:0;transform:scale(0.9) translateY(30px);}to{opacity:1;transform:scale(1) translateY(0);}}.icon{font-size:75px;margin-bottom:25px;}h2{color:#e65100;font-size:28px;margin-bottom:12px;}.name{font-size:24px;font-weight:bold;color:#333;}.class{color:#ff9800;font-size:16px;margin-top:5px;}p{color:#666;font-size:14px;margin-top:15px;}</style></head><body><div class=\"card\"><div class=\"icon\">⚠️</div><h2>Already Marked!</h2><div class=\"name\">{{ $('Student_Lookup').item.json.name }}</div><div class=\"class\">Class: {{ $('Student_Lookup').item.json.class }}</div><p>You were already marked present today.</p></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1100, -200],
+      "id": "respond-duplicate",
+      "name": "Respond Already Marked"
+    },
+    {
+      "parameters": {
+        "jsCode": "// Get current time and determine status\nconst now = new DateTime.now();\nconst currentTime = now.toFormat('HH:mm');\nconst checkInTime = now.toFormat('hh:mm a');\n\n// School timing (can be made configurable)\nconst lateThreshold = '09:00';\n\nlet status = 'Present';\nif (currentTime > lateThreshold) {\n  status = 'Late';\n}\n\nreturn {\n  status: status,\n  check_in_time: checkInTime,\n  timestamp: now.toISO(),\n  date: now.toISODate()\n};"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1100, 0],
+      "id": "determine-status",
+      "name": "Determine Status"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Attendance",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "date": "={{ $json.date }}",
+            "student_id": "={{ $('Student_Lookup').item.json.student_id }}",
+            "student_name": "={{ $('Student_Lookup').item.json.name }}",
+            "class": "={{ $('Student_Lookup').item.json.class }}",
+            "check_in_time": "={{ $json.check_in_time }}",
+            "status": "={{ $json.status }}",
+            "notified": "FALSE"
+          },
+          "matchingColumns": ["date"],
+          "schema": [
+            {"id": "date", "displayName": "date", "type": "string"},
+            {"id": "student_id", "displayName": "student_id", "type": "string"},
+            {"id": "student_name", "displayName": "student_name", "type": "string"},
+            {"id": "class", "displayName": "class", "type": "string"},
+            {"id": "check_in_time", "displayName": "check_in_time", "type": "string"},
+            {"id": "status", "displayName": "status", "type": "string"},
+            {"id": "notified", "displayName": "notified", "type": "string"}
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.7,
+      "position": [1320, 0],
+      "id": "log-attendance",
+      "name": "Log Attendance"
+    },
+    {
+      "parameters": {
+        "respondWith": "text",
+        "responseBody": "=<!DOCTYPE html><html><head><meta name=\"viewport\" content=\"width=device-width, initial-scale=1\"><style>body{margin:0;padding:0;background:linear-gradient(135deg,#e8f5e9 0%,#fff 100%);font-family:-apple-system,system-ui,sans-serif;display:flex;align-items:center;justify-content:center;height:100vh;}.card{background:#fff;padding:50px 30px;border-radius:35px;text-align:center;box-shadow:0 25px 50px -12px rgba(76,175,80,0.2);max-width:400px;animation:pop 0.5s cubic-bezier(0.175,0.885,0.32,1.275);}@keyframes pop{from{opacity:0;transform:scale(0.9) translateY(30px);}to{opacity:1;transform:scale(1) translateY(0);}}.brand{font-size:18px;font-weight:800;color:#2E7D32;margin-bottom:30px;}.icon{font-size:75px;margin-bottom:25px;filter:drop-shadow(0 10px 10px rgba(76,175,80,0.3));}h2{color:#1a1a1a;font-size:28px;margin-bottom:12px;}.name{font-size:24px;font-weight:bold;color:#333;}.class{color:#4CAF50;font-size:16px;margin-top:5px;}.status{display:inline-block;padding:8px 20px;border-radius:20px;margin-top:15px;font-weight:bold;}.present{background:#e8f5e9;color:#2e7d32;}.late{background:#fff3e0;color:#ef6c00;}.time{margin-top:20px;color:#888;font-size:14px;}</style></head><body><div class=\"card\"><div class=\"brand\">🏫 SCHOOL AMS</div><div class=\"icon\">✅</div><h2>Attendance Marked!</h2><div class=\"name\">{{ $('Student_Lookup').item.json.name }}</div><div class=\"class\">Class: {{ $('Student_Lookup').item.json.class }}</div><div class=\"status {{ $('Determine Status').item.json.status == 'Late' ? 'late' : 'present' }}\">{{ $('Determine Status').item.json.status }}</div><div class=\"time\">{{ $('Determine Status').item.json.check_in_time }}</div></div></body></html>",
+        "options": {
+          "responseHeaders": {
+            "entries": [
+              {
+                "name": "Content-Type",
+                "value": "text/html"
+              }
+            ]
+          }
+        }
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [1540, 0],
+      "id": "respond-success",
+      "name": "Respond Success"
+    }
+  ],
+  "connections": {
+    "Webhook": {
+      "main": [[{"node": "Student_Lookup", "type": "main", "index": 0}]]
+    },
+    "Student_Lookup": {
+      "main": [[{"node": "Student Exists?", "type": "main", "index": 0}]]
+    },
+    "Student Exists?": {
+      "main": [
+        [{"node": "Check_Today_Attendance", "type": "main", "index": 0}],
+        [{"node": "Respond Invalid QR", "type": "main", "index": 0}]
+      ]
+    },
+    "Check_Today_Attendance": {
+      "main": [[{"node": "Already Scanned Today?", "type": "main", "index": 0}]]
+    },
+    "Already Scanned Today?": {
+      "main": [
+        [{"node": "Respond Already Marked", "type": "main", "index": 0}],
+        [{"node": "Determine Status", "type": "main", "index": 0}]
+      ]
+    },
+    "Determine Status": {
+      "main": [[{"node": "Log Attendance", "type": "main", "index": 0}]]
+    },
+    "Log Attendance": {
+      "main": [[{"node": "Respond Success", "type": "main", "index": 0}]]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  },
+  "tags": []
+}

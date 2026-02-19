@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="theme-color" content="#0a0e1a">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="description" content="AMS — Automated School Attendance Scanner">
+    <title>AMS Scanner</title>
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>📋</text></svg>">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+    <!-- ============================================ -->
+    <!-- FIRST-LAUNCH SETUP (shown only once)        -->
+    <!-- ============================================ -->
+    <div id="setup-screen" class="screen hidden">
+        <div class="setup-container">
+            <div class="setup-header">
+                <div class="setup-icon">📋</div>
+                <h1>AMS Scanner</h1>
+                <p class="setup-subtitle">One-time device setup</p>
+            </div>
+
+            <form id="setup-form" autocomplete="off">
+                <div class="input-group">
+                    <label for="setup-webhook">Server URL</label>
+                    <input type="url" id="setup-webhook" placeholder="https://your-server.com/webhook/ams-attendance" required>
+                </div>
+
+                <div class="input-group">
+                    <label for="setup-apikey">School API Key</label>
+                    <div class="input-with-icon">
+                        <input type="password" id="setup-apikey" placeholder="Paste your school's API key" required>
+                        <button type="button" id="toggle-apikey" class="input-icon-btn" aria-label="Show/hide key">👁️</button>
+                    </div>
+                </div>
+
+                <div class="input-group">
+                    <label for="setup-device">Device Name</label>
+                    <input type="text" id="setup-device" placeholder="e.g. Main Gate Tablet" required>
+                </div>
+
+                <div class="input-group">
+                    <label>Set Admin PIN (4 digits)</label>
+                    <div class="pin-input-row" id="setup-pin-row">
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="0" inputmode="numeric" pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="1" inputmode="numeric" pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="2" inputmode="numeric" pattern="[0-9]" required>
+                        <input type="tel" maxlength="1" class="pin-digit" data-index="3" inputmode="numeric" pattern="[0-9]" required>
+                    </div>
+                    <span class="input-hint">You'll need this PIN to access settings</span>
+                </div>
+
+                <button type="submit" id="setup-submit" class="btn-primary">
+                    <span class="btn-text">Activate Scanner</span>
+                    <span class="btn-loader hidden">⏳</span>
+                </button>
+                <p id="setup-error" class="form-error hidden"></p>
+            </form>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- SCANNER SCREEN (main kiosk interface)       -->
+    <!-- ============================================ -->
+    <div id="scanner-screen" class="screen hidden">
+
+        <!-- Top Bar: School name + Clock + Status -->
+        <header class="scanner-header">
+            <div class="header-left">
+                <span class="header-logo">📋</span>
+                <div>
+                    <h2 id="school-name" class="header-title">AMS Scanner</h2>
+                    <span id="device-label" class="header-subtitle">Scanning Device</span>
+                </div>
+            </div>
+            <div class="header-right">
+                <div id="live-clock" class="live-clock">08:00 AM</div>
+                <div class="status-pill" id="status-pill">
+                    <span id="online-indicator" class="status-dot online"></span>
+                    <span id="online-text" class="status-text">Online</span>
+                </div>
+                <button id="lock-btn" class="lock-btn" title="Admin Settings">🔒</button>
+            </div>
+        </header>
+
+        <!-- Stats Bar -->
+        <div class="stats-bar">
+            <div class="stat">
+                <span class="stat-value" id="stat-today">0</span>
+                <span class="stat-label">Today</span>
+            </div>
+            <div class="stat stat-present">
+                <span class="stat-value" id="stat-present">0</span>
+                <span class="stat-label">On Time</span>
+            </div>
+            <div class="stat stat-late">
+                <span class="stat-value" id="stat-late">0</span>
+                <span class="stat-label">Late</span>
+            </div>
+            <div class="stat stat-queued">
+                <span class="stat-value" id="stat-queue">0</span>
+                <span class="stat-label">Queued</span>
+            </div>
+        </div>
+
+        <!-- QR Scanner Region -->
+        <div class="scanner-region">
+            <div id="qr-reader"></div>
+            <div id="scanner-overlay" class="scanner-overlay">
+                <div class="scan-frame">
+                    <div class="scan-corner tl"></div>
+                    <div class="scan-corner tr"></div>
+                    <div class="scan-corner bl"></div>
+                    <div class="scan-corner br"></div>
+                    <div class="scan-line"></div>
+                </div>
+            </div>
+
+            <!-- Idle Overlay (shown after 30s of no scan) -->
+            <div id="idle-overlay" class="idle-overlay">
+                <div class="idle-content">
+                    <div class="idle-qr-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <rect x="3" y="3" width="7" height="7" rx="1"/>
+                            <rect x="14" y="3" width="7" height="7" rx="1"/>
+                            <rect x="3" y="14" width="7" height="7" rx="1"/>
+                            <rect x="14" y="14" width="3" height="3"/>
+                            <rect x="18" y="18" width="3" height="3"/>
+                            <line x1="14" y1="18" x2="14" y2="21"/>
+                            <line x1="18" y1="14" x2="21" y2="14"/>
+                        </svg>
+                    </div>
+                    <p class="idle-text">Scan Your ID Card</p>
+                    <p class="idle-subtext">Hold your card in front of the camera</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Result Card (slides up after scan) -->
+        <div id="result-card" class="result-card hidden">
+            <div class="result-glow" id="result-glow"></div>
+            <div class="result-body">
+                <div id="result-icon" class="result-icon">✅</div>
+                <div class="result-info">
+                    <div id="result-name" class="result-name">Student Name</div>
+                    <div id="result-class" class="result-class">Class: 7-B • Roll 15</div>
+                </div>
+                <div class="result-badge-row">
+                    <span id="result-status" class="result-status badge-present">PRESENT</span>
+                    <span id="result-time" class="result-time">08:45 AM</span>
+                </div>
+                <div id="result-message" class="result-message"></div>
+            </div>
+        </div>
+
+        <!-- Manual Entry Button -->
+        <div class="bottom-bar">
+            <button id="manual-btn" class="btn-manual">
+                <span class="manual-icon">🔍</span>
+                <span>Manual Entry</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- PIN ENTRY MODAL (for accessing settings)    -->
+    <!-- ============================================ -->
+    <div id="pin-modal" class="modal hidden">
+        <div class="modal-backdrop" id="pin-backdrop"></div>
+        <div class="pin-modal-content">
+            <div class="pin-modal-header">
+                <span class="pin-lock-icon">🔒</span>
+                <h3>Enter Admin PIN</h3>
+            </div>
+
+            <div class="pin-dots" id="pin-dots">
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+                <div class="pin-dot"></div>
+            </div>
+            <p id="pin-error" class="pin-error hidden">Wrong PIN</p>
+
+            <div class="pin-keypad" id="pin-keypad">
+                <button class="key-btn" data-key="1">1</button>
+                <button class="key-btn" data-key="2">2</button>
+                <button class="key-btn" data-key="3">3</button>
+                <button class="key-btn" data-key="4">4</button>
+                <button class="key-btn" data-key="5">5</button>
+                <button class="key-btn" data-key="6">6</button>
+                <button class="key-btn" data-key="7">7</button>
+                <button class="key-btn" data-key="8">8</button>
+                <button class="key-btn" data-key="9">9</button>
+                <button class="key-btn key-fn" data-key="cancel">✕</button>
+                <button class="key-btn" data-key="0">0</button>
+                <button class="key-btn key-fn" data-key="back">⌫</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- SETTINGS MODAL (behind PIN)                 -->
+    <!-- ============================================ -->
+    <div id="settings-modal" class="modal hidden">
+        <div class="modal-backdrop" id="settings-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>⚙️ Admin Settings</h3>
+                <button id="close-settings" class="close-btn">✕</button>
+            </div>
+
+            <div class="settings-info">
+                <div class="info-row">
+                    <span class="info-label">Server</span>
+                    <span id="info-webhook" class="info-value">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">API Key</span>
+                    <span id="info-apikey" class="info-value">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Device</span>
+                    <span id="info-device" class="info-value">—</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Cached Students</span>
+                    <span id="info-cached" class="info-value">0</span>
+                </div>
+                <div class="info-row">
+                    <span class="info-label">Queued Scans</span>
+                    <span id="info-queued" class="info-value">0</span>
+                </div>
+            </div>
+
+            <div class="settings-actions">
+                <button id="sync-students-btn" class="btn-action">🔄 Refresh Student List</button>
+                <button id="force-sync-btn" class="btn-action">📤 Force Sync Queue</button>
+                <button id="reset-btn" class="btn-danger">🗑️ Reset Device</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- MANUAL SEARCH MODAL                         -->
+    <!-- ============================================ -->
+    <div id="manual-modal" class="modal hidden">
+        <div class="modal-backdrop" id="manual-backdrop"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3>🔍 Manual Student Search</h3>
+                <button id="close-modal" class="close-btn">✕</button>
+            </div>
+            <div class="input-group">
+                <input type="text" id="manual-search" placeholder="Type student name or ID..." autocomplete="off">
+            </div>
+            <div id="search-results" class="search-results"></div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+    <script src="app.js"></script>
+</body>
+</html>

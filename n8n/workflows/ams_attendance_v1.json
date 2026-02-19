@@ -1,0 +1,468 @@
+{
+    "name": "AMS_Attendance_v1",
+    "nodes": [
+        {
+            "parameters": {
+                "path": "ams-attendance",
+                "httpMethod": "POST",
+                "responseMode": "responseNode",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.webhook",
+            "typeVersion": 2.1,
+            "position": [
+                0,
+                0
+            ],
+            "id": "webhook-attendance",
+            "name": "Attendance Webhook",
+            "webhookId": "ams-attendance-v1"
+        },
+        {
+            "parameters": {
+                "jsCode": "// ---- Validate API Key ----\nconst authHeader = $input.first().json.headers.authorization || '';\nconst providedKey = authHeader.replace('Bearer ', '').trim();\n\nif (!providedKey) {\n  return [{ json: { valid: false, error: 'Missing Authorization header' } }];\n}\n\n// We'll check the key against Supabase in the next node\nconst body = $input.first().json.body;\n\nreturn [{ json: {\n  valid: true,\n  api_key: providedKey,\n  student_id: body.student_id,\n  device_id: body.device_id || 'unknown',\n  scanned_at: body.scanned_at || new Date().toISOString()\n}}];"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                220,
+                0
+            ],
+            "id": "extract-data",
+            "name": "Extract & Validate Request"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "auth-check",
+                            "leftValue": "={{ $json.valid }}",
+                            "rightValue": true,
+                            "operator": {
+                                "type": "boolean",
+                                "operation": "equals"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                }
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                440,
+                0
+            ],
+            "id": "check-auth",
+            "name": "Has Auth?"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={ \"error\": \"unauthorized\" }",
+                "options": {
+                    "responseCode": 401
+                }
+            },
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                660,
+                200
+            ],
+            "id": "respond-401",
+            "name": "Respond 401"
+        },
+        {
+            "parameters": {
+                "method": "GET",
+                "url": "=https://YOUR_SUPABASE_URL.supabase.co/rest/v1/schools?api_key=eq.{{ $json.api_key }}&select=id,name",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {
+                    "response": {
+                        "response": {
+                            "fullResponse": false
+                        }
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                660,
+                -100
+            ],
+            "id": "verify-api-key",
+            "name": "Verify API Key (Supabase)"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "school-found",
+                            "leftValue": "={{ $json.length }}",
+                            "rightValue": 0,
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                }
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                880,
+                -100
+            ],
+            "id": "school-valid",
+            "name": "School Valid?"
+        },
+        {
+            "parameters": {
+                "method": "GET",
+                "url": "=https://YOUR_SUPABASE_URL.supabase.co/rest/v1/students?student_id=eq.{{ $('Extract & Validate Request').item.json.student_id }}&school_id=eq.{{ $json[0].id }}&status=eq.active&select=id,student_id,name,class,roll_no,parent_phone",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1100,
+                -100
+            ],
+            "id": "lookup-student",
+            "name": "Lookup Student"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "student-found",
+                            "leftValue": "={{ $json.length }}",
+                            "rightValue": 0,
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                }
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                1320,
+                -100
+            ],
+            "id": "student-exists",
+            "name": "Student Found?"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={ \"status\": \"unknown_student\", \"message\": \"Student ID not found\" }",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                1540,
+                100
+            ],
+            "id": "respond-unknown",
+            "name": "Respond Unknown Student"
+        },
+        {
+            "parameters": {
+                "method": "GET",
+                "url": "=https://YOUR_SUPABASE_URL.supabase.co/rest/v1/attendance?student_id=eq.{{ $json[0].id }}&date=eq.{{ $now.format('yyyy-MM-dd') }}&select=id",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                1540,
+                -200
+            ],
+            "id": "check-duplicate",
+            "name": "Check Today Attendance"
+        },
+        {
+            "parameters": {
+                "conditions": {
+                    "options": {
+                        "version": 3
+                    },
+                    "conditions": [
+                        {
+                            "id": "already-scanned",
+                            "leftValue": "={{ $json.length }}",
+                            "rightValue": 0,
+                            "operator": {
+                                "type": "number",
+                                "operation": "gt"
+                            }
+                        }
+                    ],
+                    "combinator": "and"
+                }
+            },
+            "type": "n8n-nodes-base.if",
+            "typeVersion": 2.3,
+            "position": [
+                1760,
+                -200
+            ],
+            "id": "is-duplicate",
+            "name": "Already Scanned?"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={\n  \"status\": \"already_marked\",\n  \"student\": {\n    \"student_id\": \"{{ $('Lookup Student').item.json[0].student_id }}\",\n    \"name\": \"{{ $('Lookup Student').item.json[0].name }}\",\n    \"class\": \"{{ $('Lookup Student').item.json[0].class }}\",\n    \"roll_no\": {{ $('Lookup Student').item.json[0].roll_no || 0 }}\n  }\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                1980,
+                -300
+            ],
+            "id": "respond-duplicate",
+            "name": "Respond Already Marked"
+        },
+        {
+            "parameters": {
+                "jsCode": "// ---- Determine Present vs Late ----\nconst scannedAt = $('Extract & Validate Request').item.json.scanned_at;\nconst scanTime = new Date(scannedAt);\n\n// TODO: Read from config table. Hardcoded for v1.\nconst lateHour = 9;\nconst lateMinute = 0;\n\nconst hours = scanTime.getHours();\nconst minutes = scanTime.getMinutes();\n\nlet status = 'present';\nif (hours > lateHour || (hours === lateHour && minutes > lateMinute)) {\n  status = 'late';\n}\n\nconst timeStr = scanTime.toLocaleTimeString('en-US', {\n  hour: '2-digit',\n  minute: '2-digit',\n  hour12: true,\n  timeZone: 'Asia/Karachi'\n});\n\nconst student = $('Lookup Student').item.json[0];\nconst school = $('Verify API Key (Supabase)').item.json[0];\n\nreturn [{ json: {\n  student_uuid: student.id,\n  student_id: student.student_id,\n  student_name: student.name,\n  student_class: student.class,\n  student_roll: student.roll_no,\n  school_id: school.id,\n  attendance_status: status,\n  check_in_time: timeStr,\n  date: scanTime.toISOString().split('T')[0],\n  device_id: $('Extract & Validate Request').item.json.device_id\n}}];"
+            },
+            "type": "n8n-nodes-base.code",
+            "typeVersion": 2,
+            "position": [
+                1980,
+                -100
+            ],
+            "id": "determine-status",
+            "name": "Determine Status"
+        },
+        {
+            "parameters": {
+                "method": "POST",
+                "url": "https://YOUR_SUPABASE_URL.supabase.co/rest/v1/attendance",
+                "authentication": "genericCredentialType",
+                "genericAuthType": "httpHeaderAuth",
+                "sendBody": true,
+                "specifyBody": "json",
+                "jsonBody": "={\n  \"date\": \"{{ $json.date }}\",\n  \"student_id\": \"{{ $json.student_uuid }}\",\n  \"check_in_time\": \"{{ $json.check_in_time }}\",\n  \"status\": \"{{ $json.attendance_status }}\",\n  \"device_id\": \"{{ $json.device_id }}\",\n  \"school_id\": \"{{ $json.school_id }}\",\n  \"parent_notified\": false\n}",
+                "options": {
+                    "response": {
+                        "response": {
+                            "fullResponse": false
+                        }
+                    }
+                }
+            },
+            "type": "n8n-nodes-base.httpRequest",
+            "typeVersion": 4.2,
+            "position": [
+                2200,
+                -100
+            ],
+            "id": "log-attendance",
+            "name": "Log Attendance (Supabase)"
+        },
+        {
+            "parameters": {
+                "respondWith": "json",
+                "responseBody": "={\n  \"status\": \"success\",\n  \"student\": {\n    \"student_id\": \"{{ $('Determine Status').item.json.student_id }}\",\n    \"name\": \"{{ $('Determine Status').item.json.student_name }}\",\n    \"class\": \"{{ $('Determine Status').item.json.student_class }}\",\n    \"roll_no\": {{ $('Determine Status').item.json.student_roll || 0 }}\n  },\n  \"attendance\": {\n    \"status\": \"{{ $('Determine Status').item.json.attendance_status }}\",\n    \"time\": \"{{ $('Determine Status').item.json.check_in_time }}\"\n  }\n}",
+                "options": {}
+            },
+            "type": "n8n-nodes-base.respondToWebhook",
+            "typeVersion": 1.5,
+            "position": [
+                2420,
+                -100
+            ],
+            "id": "respond-success",
+            "name": "Respond Success"
+        }
+    ],
+    "connections": {
+        "Attendance Webhook": {
+            "main": [
+                [
+                    {
+                        "node": "Extract & Validate Request",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Extract & Validate Request": {
+            "main": [
+                [
+                    {
+                        "node": "Has Auth?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Has Auth?": {
+            "main": [
+                [
+                    {
+                        "node": "Verify API Key (Supabase)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Respond 401",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Verify API Key (Supabase)": {
+            "main": [
+                [
+                    {
+                        "node": "School Valid?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "School Valid?": {
+            "main": [
+                [
+                    {
+                        "node": "Lookup Student",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Respond 401",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Lookup Student": {
+            "main": [
+                [
+                    {
+                        "node": "Student Found?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Student Found?": {
+            "main": [
+                [
+                    {
+                        "node": "Check Today Attendance",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Respond Unknown Student",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Check Today Attendance": {
+            "main": [
+                [
+                    {
+                        "node": "Already Scanned?",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Already Scanned?": {
+            "main": [
+                [
+                    {
+                        "node": "Respond Already Marked",
+                        "type": "main",
+                        "index": 0
+                    }
+                ],
+                [
+                    {
+                        "node": "Determine Status",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Determine Status": {
+            "main": [
+                [
+                    {
+                        "node": "Log Attendance (Supabase)",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        },
+        "Log Attendance (Supabase)": {
+            "main": [
+                [
+                    {
+                        "node": "Respond Success",
+                        "type": "main",
+                        "index": 0
+                    }
+                ]
+            ]
+        }
+    },
+    "active": false,
+    "settings": {
+        "executionOrder": "v1"
+    },
+    "meta": {
+        "templateCredsSetupCompleted": false
+    },
+    "tags": []
+}
