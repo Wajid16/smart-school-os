@@ -690,10 +690,16 @@ function showToast(message) {
 // UI — Screen Flash
 // ============================================
 function flashScreen(type) {
+    // Remove existing if any (prevent stacking)
+    const existing = document.querySelector('.scan-flash');
+    if (existing) existing.remove();
+
     const flash = document.createElement('div');
     flash.className = `scan-flash flash-${type}`;
     document.body.appendChild(flash);
-    setTimeout(() => flash.remove(), 400);
+
+    // Remove after animation (matches CSS 2.5s + buffer)
+    setTimeout(() => flash.remove(), 2600);
 }
 
 
