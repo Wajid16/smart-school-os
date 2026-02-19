@@ -17,7 +17,7 @@ A production-ready **School Attendance System** designed for Pakistani market co
 - **Kiosk Mode**: Direct boot to scanner, wake lock, fullscreen.
 - **Offline-First**: Queues scans when internet fails, syncs automatically.
 - **Admin Security**: 4-digit PIN protection for settings.
-- **Premium UI**: Glassmorphism dark mode with live clock and animations.
+- **Premium UI**: Glassmorphism Light Theme with live clock and animations.
 - **Feedback**: Distinct sounds for Success, Late, Error, and Queue.
 - **Multi-Tenancy**: Single codebase supports multiple schools via API keys.
 
