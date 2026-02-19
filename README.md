@@ -1,41 +1,47 @@
-# 🏫 AMS — Automated Attendance System for Schools
+# 🏫 AMS — Automated Attendance System (SaaS Edition)
 
-A **free, production-ready** attendance system where a school installs a scanner on a phone at the gate, students scan their ID cards, and attendance is logged automatically.
+A production-ready **School Attendance System** designed for Pakistani market constraints (offline-first, low-cost). Schools install this PWA on a gatekeeper's phone, scan student ID cards, and attendance is logged instantly to the cloud.
 
-## How It Works
+![Scanner PWA Screenshot](docs/assets/scanner-preview.png)
 
-```
-Student shows ID card → Guard scans QR → Attendance logged → (v2) Parent notified
-```
+## System Architecture
 
-## Tech Stack
+| Component | Technology | Role |
+|-----------|------------|------|
+| **Scanner** | PWA (HTML/JS) | Offline-capable kiosk app for scanning QR codes |
+| **Backend** | N8N | Workflow automation (webhooks, logic) |
+| **Database** | Supabase | PostgreSQL storage for schools, students, logs |
+| **Identity** | QR Codes | Printed on student cards (contains `student_id`) |
 
-| Component | Technology |
-|-----------|------------|
-| Scanner | PWA (HTML/JS) on school's phone/tablet |
-| Backend | N8N webhooks |
-| Database | Supabase (PostgreSQL, free tier) |
-| QR Codes | Printed on student ID cards |
+## Features (v1.0)
+- **Kiosk Mode**: Direct boot to scanner, wake lock, fullscreen.
+- **Offline-First**: Queues scans when internet fails, syncs automatically.
+- **Admin Security**: 4-digit PIN protection for settings.
+- **Premium UI**: Glassmorphism dark mode with live clock and animations.
+- **Feedback**: Distinct sounds for Success, Late, Error, and Queue.
+- **Multi-Tenancy**: Single codebase supports multiple schools via API keys.
 
-## Cost
+## Deployment
 
-**$0** — All components use free tiers.
+### 1. Database (Supabase)
+Run `supabase/schema.sql` in your Supabase SQL Editor.
+(Tables: `schools`, `students`, `attendance`, `config`, `devices`)
 
-## Project Status
+### 2. Backend (N8N)
+Import the workflow from `docs/n8n/attendance-workflow.json`.
+Set up webhook URL.
 
-| Phase | Status |
-|-------|--------|
-| Architecture & Design | ✅ Complete |
-| Database Schema | 🔲 Ready to deploy |
-| N8N Workflow | 🔲 Ready to build |
-| Scanner PWA | 🔲 Ready to build |
-| QR Code Generator | 🔲 Ready to build |
-| WhatsApp Notifications | ⏸️ v2 |
+### 3. Scanner App (PWA)
+Deploy the `src/scanner-pwa` folder to any static host:
+- **GitHub Pages**: Go to Settings → Pages → Deploy from branch `main` folder `/src/scanner-pwa` (requires Pro for private repos).
+- **Vercel/Netlify**: Connect repo → Set Root Directory to `src/scanner-pwa`.
+- **Self-Host**: Upload files to any standard web server.
 
-## Quick Start
+## Documentation
+- [Business Model & Pricing](docs/business-model.md)
+- [System Architecture](docs/architecture.md)
+- [Setup Guide](docs/setup-guide.md)
+- [System Explanation](docs/system-explained.md)
 
-See [docs/architecture.md](docs/architecture.md) for the full production architecture.
-
-## For AI Agents
-
-Read [AGENT.md](AGENT.md) first — it has the complete project context.
+---
+© 2026 AMS. All rights reserved.
