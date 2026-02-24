@@ -1,52 +1,58 @@
 # 🏫 AMS — Automated Attendance System (SaaS Edition)
 
-A production-ready **School Attendance System** designed for Pakistani market constraints (offline-first, low-cost). Schools install this PWA on a gatekeeper's phone, scan student ID cards, and attendance is logged instantly to the cloud.
+A production-ready **School Attendance System** designed for emerging market constraints (offline-first, low-cost). Schools install this Progressive Web App (PWA) on a gatekeeper's phone, scan student ID cards, and attendance is logged instantly to the cloud.
+
+> **Current Status:** Live with Pilot Client (TIME Institute, Hyderabad)
 
 ![Scanner PWA Screenshot](docs/assets/scanner-preview.png)
 
-## System Architecture
+---
+
+## 🏗️ System Architecture
 
 | Component | Technology | Role |
 |-----------|------------|------|
-| **Scanner** | PWA (HTML/JS) | Offline-capable kiosk app for scanning QR codes |
-| **Backend** | N8N | Workflow automation (webhooks, logic) |
-| **Database** | Supabase | PostgreSQL storage for schools, students, logs |
-| **Identity** | QR Codes | Printed on student cards (contains `student_id`) |
+| **Scanner** | PWA (HTML/JS) | Offline-capable kiosk app for scanning QR codes at the gate |
+| **Card Generator** | Web App | Secure self-service portal for schools to print QR ID cards |
+| **Backend** | N8N | Workflow automation (webhooks, intelligent routing, notifications) |
+| **Database** | Supabase | PostgreSQL storage for multi-tenant schools, students, and logs |
 
-## Features (v1.0)
-- **Kiosk Mode**: Direct boot to scanner, wake lock, fullscreen.
-- **Offline-First**: Queues scans when internet fails, syncs automatically.
-- **Admin Security**: 4-digit PIN protection for settings.
-- **Premium UI**: Glassmorphism Light Theme with live clock and animations.
-- **Feedback**: Distinct sounds for Success, Late, Error, and Queue.
-- **Multi-Tenancy**: Single codebase supports multiple schools via API keys.
-
-## Deployment
-
-### 1. Database (Supabase)
-Run `supabase/schema.sql` in your Supabase SQL Editor.
-(Tables: `schools`, `students`, `attendance`, `config`, `devices`)
-
-### 2. Backend (N8N)
-Import the workflow from `docs/n8n/attendance-workflow.json`.
-Set up webhook URL.
-
-### 3. Scanner App (PWA)
-Deploy the `src/scanner-pwa` folder to any static host:
-- **GitHub Pages**: Go to Settings → Pages → Deploy from branch `main` folder `/src/scanner-pwa`.
-- **Vercel/Netlify**: Connect repo → Set Root Directory to `src/scanner-pwa`.(Or use the provided `vercel.json` at root).
-
-### 4. ID Card Generator
-A tool to generate printable student ID cards (A4 PDF) is included.
-- **URL**: `https://your-app.com/generator/`
-- **Features**: Fetches students via Supabase, generates QR codes, formatted for printing.
-
-
-## Documentation
-- [Business Model & Pricing](docs/business-model.md)
-- [System Architecture](docs/architecture.md)
-- [Setup Guide](docs/setup-guide.md)
-- [System Explanation](docs/system-explained.md)
+## ✨ Core Features
+- **Offline-First Resilience**: Scans are queued in IndexedDB when internet fails and sync automatically upon reconnection.
+- **Unified Security**: Both the Scanner and Card Generator authenticate directly with N8N using a unique `School API Key`. Direct database access is never exposed.
+- **Production QR Format**: Implements the `{SCHOOL_CODE}-{TYPE}-{NNNN}` standard (e.g., `TIME-STF-0001`) preventing cross-school ID collisions.
+- **Multi-Tenancy**: A single deployed codebase supports infinite schools. Data is isolated via API keys and `school_id` foreign keys.
+- **Premium Kiosk UI**: Glassmorphism Light Theme with live clock, status badges, and distinctive audio feedback (Success/Late/Error/Queue).
 
 ---
-© 2026 AMS. All rights reserved.
+
+## 🚀 Deployment Guide
+
+### 1. Database (Supabase)
+1. Run `supabase/schema.sql` in your Supabase SQL Editor to create tables.
+2. Run `supabase/seed.sql` or `supabase/time-institute-seed.sql` to register schools.
+3. Retrieve the generated `api_key` for your school.
+
+### 2. Backend (N8N)
+1. Import `docs/n8n/attendance-workflow.json`.
+2. Configure your N8N instance to accept webhook requests.
+3. The webhook acts as a secure proxy between the apps and Supabase.
+
+### 3. Apps Deployment (Vercel / GitHub Pages)
+Both apps are static HTML/JS/CSS and can be hosted anywhere for free.
+- **Scanner PWA:** Deploy the `src/scanner-pwa/` folder.
+- **Card Generator:** Deploy the `src/card-generator/` folder.
+
+---
+
+## 📚 Official Documentation
+- [System Architecture](docs/architecture.md)
+- [Setup Guide](docs/setup-guide.md)
+- [QR ID Format Standard](docs/qr-id-format.md)
+- [Business Model & Pricing](docs/business-model.md)
+
+### Pilot Case Study
+The system is currently powering attendance for **TIME Institute**, tracking operational staff and trainers using the `{TIME-STF-NNNN}` role-based QR structure.
+
+---
+© 2026 AMS. Built for scale.

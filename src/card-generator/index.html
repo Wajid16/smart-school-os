@@ -8,7 +8,6 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="styles.css">
-    <script src="https://unpkg.com/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
 </head>
 
@@ -23,21 +22,21 @@
 
         <div class="config-grid">
             <div class="input-group">
-                <label>Supabase URL</label>
-                <input type="url" id="sb-url" placeholder="https://xyz.supabase.co">
+                <label>Server URL</label>
+                <input type="url" id="server-url" placeholder="https://your-server.com/webhook/ams-students">
             </div>
             <div class="input-group">
-                <label>Anon Key</label>
-                <input type="password" id="sb-key" placeholder="public-anon-key">
+                <label>School API Key</label>
+                <input type="password" id="api-key" placeholder="Paste school API key">
             </div>
             <div class="input-group">
-                <label>School ID (UUID)</label>
-                <input type="text" id="school-id" placeholder="e.g. 123e4567-e89b-12d3...">
+                <label>Print Title</label>
+                <input type="text" id="school-name" placeholder="e.g. TIME Institute">
             </div>
         </div>
 
         <div class="actions">
-            <button id="fetch-btn" class="btn-primary">Fetch Students</button>
+            <button id="fetch-btn" class="btn-primary">Fetch Members</button>
             <button id="print-btn" class="btn-secondary" disabled>🖨️ Print Cards</button>
         </div>
 
@@ -48,7 +47,7 @@
     <div id="card-grid" class="card-grid">
         <!-- Cards will be injected here -->
         <div class="placeholder-msg no-print">
-            Enter credentials above to fetch students
+            Enter server credentials above to generate cards
         </div>
     </div>
 
