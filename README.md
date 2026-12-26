@@ -1,58 +1,97 @@
-# 🏫 AMS — Automated Attendance System (SaaS Edition)
+<div align="center">
 
-A production-ready **School Attendance System** designed for emerging market constraints (offline-first, low-cost). Schools install this Progressive Web App (PWA) on a gatekeeper's phone, scan student ID cards, and attendance is logged instantly to the cloud.
+# 🏫 Smart School OS: Automated Attendance System
 
-> **Current Status:** Live with Pilot Client (TIME Institute, Hyderabad)
+**QR attendance for schools that works even when the internet doesn't.**
+A gatekeeper's phone becomes a scanner, every student and staff card gets a QR code, and attendance lands in the cloud the moment it's scanned.
 
-![Scanner PWA Screenshot](docs/assets/scanner-preview.png)
+![PWA](https://img.shields.io/badge/PWA-5A0FC8?style=for-the-badge&logo=pwa&logoColor=white)
+![JavaScript](https://img.shields.io/badge/JavaScript-F7DF1E?style=for-the-badge&logo=javascript&logoColor=black)
+![n8n](https://img.shields.io/badge/n8n-EA4B71?style=for-the-badge&logo=n8n&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-3FCF8E?style=for-the-badge&logo=supabase&logoColor=white)
+![Vercel](https://img.shields.io/badge/Vercel-000000?style=for-the-badge&logo=vercel&logoColor=white)
 
----
-
-## 🏗️ System Architecture
-
-| Component | Technology | Role |
-|-----------|------------|------|
-| **Scanner** | PWA (HTML/JS) | Offline-capable kiosk app for scanning QR codes at the gate |
-| **Card Generator** | Web App | Secure self-service portal for schools to print QR ID cards |
-| **Backend** | N8N | Workflow automation (webhooks, intelligent routing, notifications) |
-| **Database** | Supabase | PostgreSQL storage for multi-tenant schools, students, and logs |
-
-## ✨ Core Features
-- **Offline-First Resilience**: Scans are queued in IndexedDB when internet fails and sync automatically upon reconnection.
-- **Unified Security**: Both the Scanner and Card Generator authenticate directly with N8N using a unique `School API Key`. Direct database access is never exposed.
-- **Production QR Format**: Implements the `{SCHOOL_CODE}-{TYPE}-{NNNN}` standard (e.g., `TIME-STF-0001`) preventing cross-school ID collisions.
-- **Multi-Tenancy**: A single deployed codebase supports infinite schools. Data is isolated via API keys and `school_id` foreign keys.
-- **Premium Kiosk UI**: Glassmorphism Light Theme with live clock, status badges, and distinctive audio feedback (Success/Late/Error/Queue).
+</div>
 
 ---
 
-## 🚀 Deployment Guide
+## The problem
 
-### 1. Database (Supabase)
-1. Run `supabase/schema.sql` in your Supabase SQL Editor to create tables.
-2. Run `supabase/seed.sql` or `supabase/time-institute-seed.sql` to register schools.
-3. Retrieve the generated `api_key` for your school.
+Many schools still take attendance on paper. Registers get lost, late arrivals go unrecorded, and the internet at the gate is unreliable, so most cloud apps fail exactly when they're needed.
 
-### 2. Backend (N8N)
-1. Import `docs/n8n/attendance-workflow.json`.
-2. Configure your N8N instance to accept webhook requests.
-3. The webhook acts as a secure proxy between the apps and Supabase.
+## What it does
 
-### 3. Apps Deployment (Vercel / GitHub Pages)
-Both apps are static HTML/JS/CSS and can be hosted anywhere for free.
-- **Scanner PWA:** Deploy the `src/scanner-pwa/` folder.
-- **Card Generator:** Deploy the `src/card-generator/` folder.
+| | |
+|---|---|
+| 📷 **Scans at the gate** | An installable web app (PWA) on any phone scans QR ID cards |
+| 📴 **Works offline** | Scans are queued on the phone and sync automatically when the connection returns |
+| ⏰ **Marks present or late** | Each scan is checked against the school's timing, and duplicate scans the same day are caught |
+| 🪪 **Prints ID cards** | A card generator lets each school print QR cards for students and staff |
+| 🏫 **Serves many schools** | One deployment serves several schools, each isolated by its own API key |
+| 🔊 **Clear feedback** | The kiosk screen shows a live clock and plays different sounds for success, late, error and queued scans |
 
----
+## How it works
 
-## 📚 Official Documentation
-- [System Architecture](docs/architecture.md)
-- [Setup Guide](docs/setup-guide.md)
-- [QR ID Format Standard](docs/qr-id-format.md)
-- [Business Model & Pricing](docs/business-model.md)
+```mermaid
+flowchart LR
+    S[Scanner PWA<br/>gate phone] -->|scan + school API key| N[n8n webhook]
+    S -.->|offline| Q[(IndexedDB queue)]
+    Q -.->|back online| N
+    N --> V{Valid key?<br/>Known student?<br/>Already scanned?}
+    V -->|yes| DB[(Supabase<br/>schools, students, logs)]
+    V --> R[Present / late / error<br/>response to scanner]
+    S -->|fetch student list<br/>for offline use| N
+    CG[Card generator] -->|school API key| N
+```
 
-### Pilot Case Study
-The system is currently powering attendance for **TIME Institute**, tracking operational staff and trainers using the `{TIME-STF-NNNN}` role-based QR structure.
+The apps never talk to the database directly. Every request goes through the n8n webhook, which checks the school's API key first.
 
----
-© 2026 AMS. Built for scale.
+QR codes follow the `{SCHOOL_CODE}-{TYPE}-{NNNN}` format, for example `TIME-STF-0001`, so IDs never clash between schools.
+
+## Repository layout
+
+```
+smart-school-os/
+├── src/
+│   ├── scanner-pwa/      # offline-first gate scanner (installable)
+│   └── card-generator/   # QR ID card printing portal
+├── n8n/workflows/        # attendance + student list workflows
+├── supabase/             # schema and seed data
+└── docs/                 # architecture, setup, QR format, edge cases, business model
+```
+
+## Setup
+
+**1. Database (Supabase)**
+
+1. Run `supabase/schema.sql` in the Supabase SQL editor.
+2. Run `supabase/seed.sql` to register a school, and copy its `api_key`.
+
+**2. Backend (n8n)**
+
+1. Import `n8n/workflows/ams_attendance_v1.json` and `n8n/workflows/ams_students_v1.json`.
+2. Replace `YOUR_SUPABASE_URL` and add the Supabase header credential, as described in [the workflows guide](n8n/workflows/README.md).
+3. Activate both workflows.
+
+**3. Apps**
+
+Both apps are static HTML, CSS and JavaScript, so any static host works. To try them locally:
+
+```bash
+npx serve src/scanner-pwa       # scanner
+npx serve src/card-generator    # card generator
+```
+
+To deploy, point Vercel or GitHub Pages at each folder.
+
+## Pilot
+
+The system was piloted at TIME Institute in Hyderabad to track staff and trainers with `TIME-STF-NNNN` cards. See [the setup guide](docs/setup-guide.md) and [the architecture notes](docs/architecture.md) for the details.
+
+## Author
+
+Built by **Wajid Javed**, AI Automation Engineer in Lahore. [LinkedIn](https://www.linkedin.com/in/wajid-javed160/) · [GitHub](https://github.com/Wajid16)
+
+## License
+
+MIT, see [LICENSE](LICENSE).
